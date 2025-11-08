@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <canvas id="myCanvas" style="border: dashed 5px gold;"></canvas>
+
+    <script>
+let canvas = document.getElementById("myCanvas");
+let cxt = canvas.getContext("2d");
+canvas.height = 800;
+canvas.width = 800;         
+                                                
+
+// великий трикутник
+cxt.beginPath();
+cxt.moveTo(525,350); 
+cxt.lineTo(350,200); 
+cxt.lineTo(350,500); 
+cxt.closePath();
+cxt.strokeStyle="orange";
+cxt.stroke();
+cxt.fillStyle="red";
+cxt.fill(); 
+
+
+    </script>
+</body>
+</html>

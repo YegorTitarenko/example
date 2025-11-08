@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+   <canvas id="myCanvas" style="border: dashed 5px gold;"></canvas>
+<script>
+let canvas = document.getElementById("myCanvas"),
+    cxt = canvas.getContext("2d");
+canvas.height = 800;
+canvas.width = 800;
+
+const colors = [
+  "red", "blue", "green", "yellow", "orange", "purple", "pink",
+  "brown", "gray", "black", "white", "cyan", "magenta", "lime",
+  "teal", "indigo", "violet", "gold", "silver", "navy",
+  "coral", "turquoise", "beige", "olive", "maroon",
+  "salmon", "orchid", "chocolate", "plum", "khaki"
+];
+
+let number = prompt("How many squares?", 10);
+
+function drawSquareWithFade(x, y, size, strokeColor, fillColor, alpha = 0) {
+  // очищаємо квадратну область, щоб уникнути накладань
+  cxt.clearRect(x - 2, y - 2, size + 4, size + 4);
+  
+  cxt.globalAlpha = alpha;
+  cxt.strokeStyle = strokeColor;
+  cxt.fillStyle = fillColor;
+  cxt.lineWidth = 6;
+  cxt.strokeRect(x, y, size, size);
+  cxt.fillRect(x, y, size, size);
+  cxt.globalAlpha = 1.0; // повертаємо прозорість у норму
+
+  // поступове збільшення прозорості
+  if (alpha < 1) {
+    requestAnimationFrame(() => drawSquareWithFade(x, y, size, strokeColor, fillColor, alpha + 0.05));
+  }
+}
+
+function drawSquare(i) {
+  if (i >= number) return;
+
+  let rand1 = Math.floor(Math.random() * colors.length);
+  let rand2 = Math.floor(Math.random() * colors.length);
+  let size = Math.floor(Math.random() * 90) + 10;
+  let x = Math.floor(Math.random() * (canvas.width - size));
+  let y = Math.floor(Math.random() * (canvas.height - size));
+
+  drawSquareWithFade(x, y, size, colors[rand1], colors[rand2], 0);
+
+  // наступний квадрат через 5 мс
+  setTimeout(() => drawSquare(i + 1), 5);
+}
+
+// запуск анімації
+drawSquare(0);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+   <canvas id="myCanvas" style="border: dashed 5px gold;"></canvas>
+<script>
+let canvas = document.getElementById("myCanvas"),
+    cxt = canvas.getContext("2d");
+canvas.height = 800;
+canvas.width = 800;
+
+const colors = [
+  "red", "blue", "green", "yellow", "orange", "purple", "pink",
+  "brown", "gray", "black", "white", "cyan", "magenta", "lime",
+  "teal", "indigo", "violet", "gold", "silver", "navy",
+  "coral", "turquoise", "beige", "olive", "maroon",
+  "salmon", "orchid", "chocolate", "plum", "khaki"
+];
+
+let number = prompt("How many squares?", 10);
+
+function drawSquare(i) {
+  if (i >= number) return;
+
+  let rand1 = Math.floor(Math.random() * colors.length);
+  let rand2 = Math.floor(Math.random() * colors.length);
+  let size = Math.floor(Math.random() * 90) + 10;
+  let x = Math.floor(Math.random() * (canvas.width - size));
+  let y = Math.floor(Math.random() * (canvas.height - size));
+
+  cxt.strokeStyle = colors[rand1];
+  cxt.fillStyle = colors[rand2];
+  cxt.lineWidth = 6;
+  cxt.strokeRect(x, y, size, size);
+  cxt.fillRect(x, y, size, size);
+
+  // малюємо наступний квадрат через 5 мс
+  setTimeout(() => drawSquare(i + 1), 5);
+}
+
+// запуск малювання
+drawSquare(0);
+</script>
+
+</body>
+</html>

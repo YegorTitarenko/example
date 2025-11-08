@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <canvas id="myCanvas" width="700" height="700" style="border:1px solid #d3d3d3;">
+
+    <script>
+    let c = document.getElementById("myCanvas");
+
+   let context = c.getContext("2d");            
+context.beginPath();                              
+context.moveTo(188, 130);                         
+context.bezierCurveTo(140, 10, 388, 10, 388, 170);
+context.lineWidth = 10;                           
+                                  
+context.strokeStyle = "black";                    
+context.stroke();
+
+</script>
+</body>
+</html>

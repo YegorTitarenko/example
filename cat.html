@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Котик на &lt;canvas&gt; — JS</title>
+  <style>
+    html,body{height:100%;margin:0;background:#f3f4f6;display:flex;align-items:center;justify-content:center;font-family:system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    #container{width:820px;max-width:96vw;background:white;padding:18px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,0.08)}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+    h1{font-size:18px;margin:0}
+    canvas{display:block;border-radius:8px;background:linear-gradient(180deg,#cfe9ff 0%, #fff 60%);box-shadow:0 6px 18px rgba(2,6,23,0.06)}
+    .controls{display:flex;gap:8px;align-items:center}
+    label{font-size:13px}
+    input[type=range]{width:120px}
+    button{padding:8px 12px;border-radius:8px;border:0;background:#2563eb;color:white;cursor:pointer}
+  </style>
+</head>
+<body>
+  <div id="container">
+    <header>
+      <h1>Котик на &lt;canvas&gt; — JS</h1>
+      <div class="controls">
+        <label>Розмір: <span id="sizeVal">1.0</span>x</label>
+        <input id="size" type="range" min="0.6" max="1.6" step="0.01" value="1">
+        <button id="randomColor">Змінити колір</button>
+        <button id="toggleAnim">Зупинити</button>
+      </div>
+    </header>
+
+    <canvas id="c" width="760" height="460"></canvas>
+    <p style="font-size:13px;color:#555;margin-top:10px">Рухай мишкою над полотном — очі стежать. Натисни "Змінити колір" або регулюй розмір.</p>
+  </div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W = canvas.width, H = canvas.height;
+let mouse = {x: W/2, y: H/2, inside:false};
+let scale = 1;
+let animationOn = true;
+let baseColor = {r:170, g:120, b:70}; // fur color
+let tailWag = 0;
+let blinkTimer = 0;
+let blinkDuration = 6; // frames
+
+// helpers
+function randInt(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+function rgb(o){return `rgb(${o.r},${o.g},${o.b})`}
+function hexToRgb(hex){
+  const m = hex.replace('#','');
+  return {r:parseInt(m.substring(0,2),16), g:parseInt(m.substring(2,4),16), b:parseInt(m.substring(4,6),16)};
+}
+
+// handle controls
+document.getElementById('size').addEventListener('input', e=>{
+  scale = Number(e.target.value);
+  document.getElementById('sizeVal').textContent = scale.toFixed(2);
+});
+
+document.getElementById('randomColor').addEventListener('click', ()=>{
+  baseColor = {r:randInt(90,220), g:randInt(70,200), b:randInt(50,180)};
+});
+
+const toggleBtn = document.getElementById('toggleAnim');
+toggleBtn.addEventListener('click', ()=>{animationOn = !animationOn; toggleBtn.textContent = animationOn? 'Зупинити' : 'Запустити';});
+
+canvas.addEventListener('mousemove', e=>{
+  const rect = canvas.getBoundingClientRect();
+  mouse.x = (e.clientX - rect.left);
+  mouse.y = (e.clientY - rect.top);
+  mouse.inside = true;
+});
+canvas.addEventListener('mouseleave', ()=>{mouse.inside=false});
+
+// drawing a cat using simple shapes
+function drawCat(ctx, x, y, s){
+  // parameters: position (x,y) is center of body
+  // body
+  const bw = 220*s, bh = 130*s;
+  ctx.save();
+  ctx.translate(x,y);
+
+  // shadow
+  ctx.beginPath(); ctx.ellipse(0, bh*0.45, bw*0.55, 20*s, 0, 0, Math.PI*2); ctx.fillStyle = 'rgba(0,0,0,0.08)'; ctx.fill();
+
+  // body
+  ctx.beginPath(); ctx.ellipse(0, 0, bw/2, bh/2, 0, 0, Math.PI*2);
+  ctx.fillStyle = rgb(baseColor); ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(0,0,0,0.12)'; ctx.stroke();
+
+  // head
+  const hx = -bw*0.02, hy = -bh*0.75, hr = 64*s;
+  ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI*2); ctx.fillStyle = rgb(baseColor); ctx.fill(); ctx.stroke();
+
+  // inner ear and ear
+  const earOffsetX = 42*s, earOffsetY = 88*s;
+  // left ear
+  ctx.beginPath(); ctx.moveTo(hx - earOffsetX, hy - earOffsetY);
+  ctx.lineTo(hx - 10*s, hy - 38*s);
+  ctx.lineTo(hx - 34*s, hy - 10*s);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  // right ear
+  ctx.beginPath(); ctx.moveTo(hx + earOffsetX, hy - earOffsetY);
+  ctx.lineTo(hx + 10*s, hy - 38*s);
+  ctx.lineTo(hx + 34*s, hy - 10*s);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  // inner ears
+  ctx.beginPath(); ctx.moveTo(hx - earOffsetX+6*s, hy - earOffsetY+8*s);
+  ctx.lineTo(hx - 10*s, hy - 42*s);
+  ctx.lineTo(hx - 34*s +8*s, hy - 6*s);
+  ctx.closePath(); ctx.fillStyle = 'rgba(255,230,230,0.9)'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(hx + earOffsetX-6*s, hy - earOffsetY+8*s);
+  ctx.lineTo(hx + 10*s, hy - 42*s);
+  ctx.lineTo(hx + 34*s -8*s, hy - 6*s);
+  ctx.closePath(); ctx.fill();
+
+  // eyes (follow mouse)
+  const eyeY = hy - 6*s, eyeXOffset = 28*s, eyeR = 14*s;
+  // compute pupil offset based on mouse
+  let pupilOffset = {x:0,y:0};
+  if(mouse.inside){
+    const dx = mouse.x - (x + hx), dy = mouse.y - (y + hy);
+    const max = 6*s; const d = Math.sqrt(dx*dx+dy*dy) || 1;
+    pupilOffset.x = (dx/d)*Math.min(max, d/10);
+    pupilOffset.y = (dy/d)*Math.min(max, d/10);
+  }
+
+  // left eye white
+  ctx.beginPath(); ctx.ellipse(hx - eyeXOffset, eyeY, eyeR*1.3, eyeR, 0, 0, Math.PI*2); ctx.fillStyle='#fff'; ctx.fill(); ctx.stroke();
+  // right eye white
+  ctx.beginPath(); ctx.ellipse(hx + eyeXOffset, eyeY, eyeR*1.3, eyeR, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+
+  // pupils (or closed if blinking)
+  if(blinkTimer>0){
+    const t = blinkTimer / blinkDuration; // 1 -> full blink progress
+    const h = Math.max(2, eyeR*(1-t*1.1));
+    ctx.fillStyle='rgba(0,0,0,0.9)';
+    ctx.fillRect(hx - eyeXOffset - eyeR*0.8, eyeY - h/2, eyeR*1.6, h);
+    ctx.fillRect(hx + eyeXOffset - eyeR*0.8, eyeY - h/2, eyeR*1.6, h);
+  } else {
+    ctx.beginPath(); ctx.ellipse(hx - eyeXOffset + pupilOffset.x, eyeY + pupilOffset.y, eyeR*0.5, eyeR*0.7, 0, 0, Math.PI*2);
+    ctx.fillStyle='black'; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(hx + eyeXOffset + pupilOffset.x, eyeY + pupilOffset.y, eyeR*0.5, eyeR*0.7, 0, 0, Math.PI*2);
+    ctx.fill();
+
+    // small highlight
+    ctx.fillStyle='rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(hx - eyeXOffset + pupilOffset.x - 4*s, eyeY + pupilOffset.y - 6*s, 3*s, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(hx + eyeXOffset + pupilOffset.x - 4*s, eyeY + pupilOffset.y - 6*s, 3*s, 0, Math.PI*2); ctx.fill();
+  }
+
+  // nose
+  ctx.beginPath(); ctx.moveTo(hx, hy + 6*s); ctx.quadraticCurveTo(hx + 8*s, hy + 14*s, hx, hy + 18*s); ctx.quadraticCurveTo(hx - 8*s, hy + 14*s, hx, hy + 6*s);
+  ctx.fillStyle='rgb(190,120,120)'; ctx.fill(); ctx.stroke();
+
+  // mouth
+  ctx.beginPath(); ctx.moveTo(hx, hy + 18*s); ctx.quadraticCurveTo(hx + 12*s, hy + 26*s, hx + 20*s, hy + 22*s); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(hx, hy + 18*s); ctx.quadraticCurveTo(hx - 12*s, hy + 26*s, hx - 20*s, hy + 22*s); ctx.stroke();
+
+  // whiskers
+  ctx.strokeStyle='rgba(0,0,0,0.28)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(hx - 18*s, hy + 14*s); ctx.lineTo(hx - 70*s, hy + 10*s); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(hx - 18*s, hy + 20*s); ctx.lineTo(hx - 74*s, hy + 26*s); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(hx + 18*s, hy + 14*s); ctx.lineTo(hx + 70*s, hy + 10*s); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(hx + 18*s, hy + 20*s); ctx.lineTo(hx + 74*s, hy + 26*s); ctx.stroke();
+
+  // legs (front)
+  ctx.fillStyle = rgb(baseColor);
+  ctx.beginPath(); ctx.ellipse(-48*s, 46*s, 20*s, 30*s, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(48*s, 46*s, 20*s, 30*s, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+
+  // tail (wagging)
+  ctx.save();
+  const tailX = bw/2 - 20*s, tailY = -10*s;
+  const wag = Math.sin(tailWag)*0.5; // -0.5..0.5
+  ctx.translate(tailX, tailY);
+  ctx.rotate(wag*0.7);
+  ctx.beginPath(); ctx.moveTo(0,0);
+  ctx.quadraticCurveTo(70*s, -20*s, 120*s, -10*s);
+  ctx.quadraticCurveTo(110*s, 10*s, 60*s, 24*s);
+  ctx.quadraticCurveTo(40*s, 18*s, 18*s, 6*s);
+  ctx.closePath(); ctx.fillStyle = 'rgba(0,0,0,0.06)'; ctx.fill();
+  ctx.fillStyle = rgb(baseColor); ctx.fill(); ctx.stroke();
+  ctx.restore();
+
+  // collar
+  ctx.beginPath(); ctx.ellipse(hx, hy + 36*s, 36*s, 10*s, 0, 0, Math.PI*2); ctx.fillStyle = '#ffd454'; ctx.fill(); ctx.stroke();
+  // tag
+  ctx.beginPath(); ctx.arc(hx, hy + 46*s, 8*s, 0, Math.PI*2); ctx.fillStyle='#ff6b6b'; ctx.fill(); ctx.stroke();
+
+  ctx.restore();
+}
+
+function clear(){ ctx.clearRect(0,0,W,H); }
+
+function resizeCanvas(){
+  // keep CSS size fixed; canvas resolution matched to element size for crispness
+  const rect = canvas.getBoundingClientRect();
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.round(rect.width * ratio);
+  canvas.height = Math.round(rect.height * ratio);
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+  W = canvas.width/ratio; H = canvas.height/ratio;
+}
+
+// initial resize - keep the declared resolution but allow responsiveness
+(function initSize(){
+  const rect = canvas.getBoundingClientRect();
+  if(!rect.width || !rect.height){ // if CSS not applied yet
+    canvas.style.width = canvas.width+'px';
+    canvas.style.height = canvas.height+'px';
+  }
+  resizeCanvas();
+})();
+
+let last = performance.now();
+function loop(t){
+  const dt = (t-last)/1000; last = t;
+  if(animationOn){
+    tailWag += dt*6; // speed
+    if(Math.random() < dt*0.08) { blinkTimer = blinkDuration; }
+    if(blinkTimer>0) blinkTimer = Math.max(0, blinkTimer - 1);
+  }
+  clear();
+
+  // background simple gradient
+  const g = ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#e8f6ff'); g.addColorStop(1,'#ffffff');
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+
+  // draw cat centered
+  drawCat(ctx, W/2, H/2 + 40*scale, scale);
+
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// responsiveness
+window.addEventListener('resize', ()=>{resizeCanvas();});
+
+</script>
+</body>
+</html>
